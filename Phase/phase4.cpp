@@ -1017,44 +1017,90 @@ static void build_eq_tensor_prefix(const u128 point[N_VARS], int m, u128 *out) {
     }
 }
 
-// Fold one multilinear in place along highest variable.
-// len must be power-of-two, representing 2^m values.
-// new length becomes len/2.
-static void fold_highest_var_inplace_scalar(u128 *table, int len, u128 challenge) {
+// 只对本地数组做 fold，明确绑定双端口
+static void fold_highest_var_local(
+    u128 table[N],
+    int len,
+    u128 challenge
+) {
 #pragma HLS INLINE off
+#pragma HLS BIND_STORAGE variable=table type=ram_2p impl=uram
+
     int half = len >> 1;
+
     for (int i = 0; i < half; i++) {
-#pragma HLS PIPELINE II=1
+#pragma HLS PIPELINE II=5
         u128 v0 = table[i];
         u128 v1 = table[i + half];
-        // v0 + (v1 - v0) * r ; in char2, - = +
-        table[i] = gf_add(v0, gf_mul(gf_add(v1, v0), challenge));
+
+        // v0 + (v1 - v0) * r ; char-2 => - = +
+        u128 temp1 = gf_add(v0, v1);
+        u128 temp2 = gf_mul(temp1, challenge);
+        table[i] = gf_add(temp2, v0);
     }
 }
 
+// 从 global 表搬到 local 双端口 buffer，fold，再写回
+static void fold_table_from_global(
+    u128 *table_global,
+    int len,
+    u128 challenge
+) {
+#pragma HLS INLINE off
+
+    static u128 local_table[N];
+#pragma HLS BIND_STORAGE variable=local_table type=ram_2p impl=uram
+
+    // load
+    for (int i = 0; i < len; i++) {
+#pragma HLS PIPELINE II=3
+        local_table[i] = table_global[i];
+    }
+
+    // local dual-port fold
+    fold_highest_var_local(local_table, len, challenge);
+
+    // store back only the valid folded half
+    int half = len >> 1;
+    for (int i = 0; i < half; i++) {
+#pragma HLS PIPELINE II=3
+        table_global[i] = local_table[i];
+    }
+}
+
+
+// ============================================================
 // Materialize the 64 selector columns b_i(x) from b_exponents.
 // selector_cols[bit][row] in {0,1} embedded in GF(2^128)
+// ============================================================
+
 static void build_selector_columns(
     const u64 b_exponents[N],
     u128 selector_cols[HEIGHT][N]
 ) {
 #pragma HLS INLINE off
+#pragma HLS BIND_STORAGE variable=selector_cols type=ram_2p impl=uram
+
     for (int row = 0; row < N; row++) {
         u64 word = b_exponents[row];
         for (int bit = 0; bit < HEIGHT; bit++) {
-#pragma HLS PIPELINE II=1
+#pragma HLS PIPELINE II=3
             bool b = (bool)((word >> bit) & 1);
             selector_cols[bit][row] = b ? gf_one() : gf_zero();
         }
     }
 }
 
+
+// ============================================================
 // One execute-step of SelectorMlecheckProver for one claim i.
 // Inputs:
 //   point = twisted_points[i]
 //   sum   = current claim value
 //   selected table length = 2^m
 //   selector table length = 2^m
+// ============================================================
+
 static QuadCoeffs selector_execute_one_claim(
     const u128 point[N_VARS],
     int m,
@@ -1063,19 +1109,21 @@ static QuadCoeffs selector_execute_one_claim(
     const u128 *selector
 ) {
 #pragma HLS INLINE off
-    // Need eq over first m-1 coordinates
+
     static u128 eq_tensor[1 << (N_VARS - 1)];
 #pragma HLS BIND_STORAGE variable=eq_tensor type=ram_2p impl=uram
 
+    // Need eq over first m-1 coordinates
     build_eq_tensor_prefix(point, m - 1, eq_tensor);
 
     int half = 1 << (m - 1);
+
     RoundEvals2Scalar ev;
-    ev.y1 = gf_zero();
+    ev.y1   = gf_zero();
     ev.yinf = gf_zero();
 
     for (int idx = 0; idx < half; idx++) {
-#pragma HLS PIPELINE II=1
+#pragma HLS PIPELINE II=5
         u128 eqi = eq_tensor[idx];
 
         u128 s0 = selected[idx];
@@ -1089,6 +1137,8 @@ static QuadCoeffs selector_execute_one_claim(
         // Rust:
         // y1   += eq_i * (b1 * (s1 - 1) + 1)
         // yinf += eq_i * b_inf * s_inf
+        //
+        // char-2: s1 - 1 == s1 + 1
         u128 term1 = gf_add(gf_mul(b1, gf_add(s1, gf_one())), gf_one());
         ev.y1   = gf_add(ev.y1,   gf_mul(eqi, term1));
         ev.yinf = gf_add(ev.yinf, gf_mul(gf_mul(eqi, b_inf), s_inf));
@@ -1098,8 +1148,12 @@ static QuadCoeffs selector_execute_one_claim(
     return interpolate_eq_deg2(ev, sum, alpha);
 }
 
+
+// ============================================================
 // One execute-step of quadratic c_root prover.
 // composition(a,b)=a*b ; infinity same
+// ============================================================
+
 static QuadCoeffs quadratic_execute_product(
     const u128 point[N_VARS],
     int m,
@@ -1108,18 +1162,20 @@ static QuadCoeffs quadratic_execute_product(
     const u128 *b
 ) {
 #pragma HLS INLINE off
+
     static u128 eq_tensor[1 << (N_VARS - 1)];
 #pragma HLS BIND_STORAGE variable=eq_tensor type=ram_2p impl=uram
 
     build_eq_tensor_prefix(point, m - 1, eq_tensor);
 
     int half = 1 << (m - 1);
+
     RoundEvals2Scalar ev;
-    ev.y1 = gf_zero();
+    ev.y1   = gf_zero();
     ev.yinf = gf_zero();
 
     for (int idx = 0; idx < half; idx++) {
-#pragma HLS PIPELINE II=1
+#pragma HLS PIPELINE II=5
         u128 eqi = eq_tensor[idx];
 
         u128 a0 = a[idx];
@@ -1138,11 +1194,12 @@ static QuadCoeffs quadratic_execute_product(
     return interpolate_eq_deg2(ev, sum, alpha);
 }
 
+
 // ============================================================
 // Phase 4 constants
 // ============================================================
 
-static const int PHASE4_DEPTHS = LOG_BITS - 1;  // 5
+static const int PHASE4_DEPTHS = LOG_BITS - 1;   // 5
 static const int TOTAL_LAYER_TABLES_PER_FAMILY = 62; // 2+4+8+16+32
 
 // prefix offset for each depth:
@@ -1183,6 +1240,7 @@ static u128* phase4_concat_table_ptr(
     }
 }
 
+
 // ============================================================
 // One execute-step for one pair in Phase 4
 // This is exactly quadratic product mlecheck on one pair of tables.
@@ -1199,6 +1257,8 @@ static QuadCoeffs phase4_execute_one_pair(
 #pragma HLS INLINE off
     return quadratic_execute_product(point, m, sum, table_a, table_b);
 }
+
+
 // ============================================================
 // Top function
 // ============================================================
@@ -1238,7 +1298,8 @@ void phase4_core_m_axi(
 #pragma HLS INTERFACE mode=m_axi port=c_lo_evals_out        offset=slave depth=32
 #pragma HLS INTERFACE mode=m_axi port=c_hi_evals_out        offset=slave depth=32
 
-//#pragma HLS INTERFACE s_axilite port=return bundle=control
+    // 如果你后面要导出 kernel，再打开这一句
+    // #pragma HLS INTERFACE s_axilite port=return bundle=control
 
     // current shared eval point (per depth)
     u128 cur_eval_point[N_VARS];
@@ -1252,27 +1313,23 @@ void phase4_core_m_axi(
 #pragma HLS ARRAY_PARTITION variable=next_evals cyclic factor=16
 
     for (int i = 0; i < N_VARS; i++) {
-#pragma HLS PIPELINE II=1
+#pragma HLS PIPELINE II=10
         cur_eval_point[i] = eval_point_in[i];
     }
 
     cur_evals[0] = a_root_eval_in[0];
     cur_evals[1] = c_lo_root_eval_in[0];
     cur_evals[2] = c_hi_root_eval_in[0];
+
     int cur_eval_count = 3;
 
     // ========================================================
     // 5 depths
     // ========================================================
     for (int depth = 0; depth < PHASE4_DEPTHS; depth++) {
-        int num_each = 2 << depth;        // 2,4,8,16,32
-        int total_tables = 3 * num_each;  // 6,12,24,48,96
-        int num_pairs = total_tables >> 1; // 3,6,12,24,48
-
-        // consistency with Rust:
-        // evals.len() == 3 << depth
-        // num_pairs     == 3 << depth
-        // total_tables  == 3 << (depth+1)
+        int num_each     = 2 << depth;         // 2,4,8,16,32
+        int total_tables = 3 * num_each;       // 6,12,24,48,96
+        int num_pairs    = total_tables >> 1;  // 3,6,12,24,48
 
         int cur_len = N; // each table starts with 2^15 entries
 
@@ -1283,37 +1340,41 @@ void phase4_core_m_axi(
             int m = N_VARS - round;
             u128 challenge = round_challenges_all[depth * N_VARS + round];
 
-            // // execute on all pairs
-            // for (int p = 0; p < num_pairs; p++) {
-            // #pragma HLS LOOP_TRIPCOUNT min=3 max=48
-            //     int t0 = 2 * p;
-            //     int t1 = 2 * p + 1;
+            // 如果你要恢复 execute，把这段打开
+            /*
+            for (int p = 0; p < num_pairs; p++) {
+#pragma HLS LOOP_TRIPCOUNT min=3 max=48
+                int t0 = 2 * p;
+                int t1 = 2 * p + 1;
 
-            //     u128 *table_a = phase4_concat_table_ptr(
-            //         a_layers_work, c_lo_layers_work, c_hi_layers_work, depth, t0
-            //     );
-            //     u128 *table_b = phase4_concat_table_ptr(
-            //         a_layers_work, c_lo_layers_work, c_hi_layers_work, depth, t1
-            //     );
+                u128 *table_a = phase4_concat_table_ptr(
+                    a_layers_work, c_lo_layers_work, c_hi_layers_work, depth, t0
+                );
+                u128 *table_b = phase4_concat_table_ptr(
+                    a_layers_work, c_lo_layers_work, c_hi_layers_work, depth, t1
+                );
 
-            //     QuadCoeffs q = phase4_execute_one_pair(
-            //         cur_eval_point,
-            //         m,
-            //         cur_evals[p],
-            //         table_a,
-            //         table_b
-            //     );
+                QuadCoeffs q = phase4_execute_one_pair(
+                    cur_eval_point,
+                    m,
+                    cur_evals[p],
+                    table_a,
+                    table_b
+                );
 
-            //     cur_evals[p] = poly2_eval(q, challenge);
-            // }
+                cur_evals[p] = poly2_eval(q, challenge);
+            }
+            */
 
             // fold all tables in this depth in place
             for (int t = 0; t < total_tables; t++) {
-            #pragma HLS LOOP_TRIPCOUNT min=6 max=96
+#pragma HLS LOOP_TRIPCOUNT min=6 max=96
                 u128 *table = phase4_concat_table_ptr(
                     a_layers_work, c_lo_layers_work, c_hi_layers_work, depth, t
                 );
-                fold_highest_var_inplace_scalar(table, cur_len, challenge);
+
+                // 新版：global -> local dual-port URAM -> fold -> global
+                fold_table_from_global(table, cur_len, challenge);
             }
 
             cur_len >>= 1;
