@@ -3,5 +3,5 @@
 
 Multiplier Targeting GF(2^128) with increasingly aggressive optimization strategies.
 
-    A executable file to generate dictionary
-    Mul source code (might have little bias due to the tools issue)
+    1. A executable file to generate dictionary
+    2. Multiplier source code (might have little bias due to the tools issue)
