@@ -1238,7 +1238,7 @@ void phase4_core_m_axi(
 #pragma HLS INTERFACE mode=m_axi port=c_lo_evals_out        offset=slave depth=32
 #pragma HLS INTERFACE mode=m_axi port=c_hi_evals_out        offset=slave depth=32
 
-#pragma HLS INTERFACE s_axilite port=return bundle=control
+//#pragma HLS INTERFACE s_axilite port=return bundle=control
 
     // current shared eval point (per depth)
     u128 cur_eval_point[N_VARS];
