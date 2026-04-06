@@ -560,11 +560,11 @@ static inline u128 gf_one() {
 }
 
 static u128 gf_pow_u64(u128 base, u64 exp) {
-#pragma HLS INLINE off    //
+// #pragma HLS INLINE off    //
     u128 result = gf_one();
     u128 cur = base;
     for (int i = 0; i < 64; i++) {
-// #pragma HLS PIPELINE II=1   这里不可以pipeline，因为它是前后有关联的数据，强行打流水会让面积爆炸
+#pragma HLS PIPELINE II=5   //
         if (exp[i]) {
             result = ghash_mul(result, cur);
         }
