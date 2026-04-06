@@ -1018,7 +1018,7 @@ void intmul_witness_step(
 
 #pragma HLS INTERFACE s_axilite port=return bundle=control
 
-#pragma HLS DATAFLOW
+//#pragma HLS DATAFLOW
 
     u128 g      = GHASH_GENERATOR;
     u128 g_c_hi = compute_g_c_hi();
