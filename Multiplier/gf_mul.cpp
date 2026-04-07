@@ -37,8 +37,7 @@ static u64 reverse_bits_64(u64 x) {
 #pragma HLS INLINE off//
     u64 r = 0;
     for (int i = 0; i < 64; i++) {
-#pragma HLS UNROLL //不要用流水，就一个周期
-// #pragma HLS PIPELINE II=1 // 流水，64个周期，面积更大，追求吞吐率
+#pragma HLS UNROLL 
         r[63 - i] = x[i];
     }
     return r;
@@ -50,7 +49,7 @@ static u128 reverse_bits_each_64(u128 x) {
     u64 lo = (u64)x;
     u64 hi = (u64)(x >> 64);
 
-    //  #pragma HLS DATAFLOW //两个一起执行
+    //  #pragma HLS DATAFLOW //两个一起例化
 
     u64 lo_r = reverse_bits_64(lo);
     u64 hi_r = reverse_bits_64(hi);
@@ -108,7 +107,7 @@ static u128 clmul64(u64 a, u64 b) {
 // }
 
 
-// 组合逻辑，看后续要不要变成pipeline，很有可能成为bottleneck
+// 组合逻辑，可能影响频率
 static u128 reduce_ghash_256_by_64(u64 v0, u64 v1, u64 v2, u64 v3) {
 #pragma HLS INLINE 
 // #pragma HLS PIPELINE II=1 //尝试流水线
@@ -584,14 +583,14 @@ void gf_mul_benchmark_top(
         u128 a = read_axis128(a_in);
         u128 b = read_axis128(b_in);
 
-        // u128 c = clmul256(a,b); // 原始组合逻辑 32798 cc, 40.1k lut , 136.2MHz
-        // u128 c = ghash_mul_pipe(a, b); //32790 cyc， 46.8K LUT， 5.95 ns around 166MHz， 流水线优化，确保1个cyc处理
-        // u128 c = ghash_mul_pipe_half(a, b); //    32790 cyc, 36.1K LUT, 194MHz  // 2026.4.1 综合面积比第一次小了很多，可能是后续kara实现中顺便优化掉了
+        // u128 c = clmul256(a,b); // 
+        // u128 c = ghash_mul_pipe(a, b); //
+        // u128 c = ghash_mul_pipe_half(a, b); //   
 
-        // u128 c = ghash_mul_pipe_serial_pipe(a, b); //98317 cyc ，16.7K LUT，189MHz, 去掉并路，面积换时间
-        // u128 c = ghash_mul_pipe_kara2(a, b); //    32790 cyc, 28.1K LUT, 184MHz   2阶段kara，面积减少
-        // u128 c = ghash_mul_pipe_kara3(a, b); // 32790 cyc, 20K LUT ， 158MHz， 3阶段kara，面积进一步减小
-        u128 c = ghash_mul_pipe_kara4(a, b); // 32790 cyc, 18.6K LUT, 154MHz  4阶段kara     // karatsuba+查找表  32792,288MHz 20.1K LUT // 32834 cyc, 20.1K LUT , 579MHz //864MHz,12K FF, 9K LUT,  
+        // u128 c = ghash_mul_pipe_serial_pipe(a, b); //
+        // u128 c = ghash_mul_pipe_kara2(a, b); //    
+        // u128 c = ghash_mul_pipe_kara3(a, b); // 
+        u128 c = ghash_mul_pipe_kara4(a, b); // 32790 cyc, 18.6K LUT, 154MHz  4阶段kara     // karatsuba+查找表  32792,288MHz 20.1K LUT // 激进打拍 864MHz,12K FF, 9K LUT,  
 
 
         write_axis128(out, c);
