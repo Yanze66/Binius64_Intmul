@@ -578,7 +578,7 @@ void gf_mul_benchmark_top(
 #pragma HLS INTERFACE s_axilite port=return bundle=control
 
     for (int i = 0; i < N; i++) {
-#pragma HLS PIPELINE II=4
+#pragma HLS PIPELINE II=2   // effect the total cycs, but helps to omprove the freq.
 
         u128 a = read_axis128(a_in);
         u128 b = read_axis128(b_in);
