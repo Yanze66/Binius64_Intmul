@@ -4,4 +4,4 @@
 
             ./mul_prototype a_in.txt b_in.txt c_out.txt
        
-3. Multiplier source code and its tb (might have little bias due to the tools issue)
+3. Multiplier source code and its testbench on 32768 pairs of random number.
