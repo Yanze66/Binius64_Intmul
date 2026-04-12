@@ -14,6 +14,6 @@ In phase fold, the proof of integer multiplication reduction is further seperate
 
 # Reference 
 
-official post: https://www.binius.xyz/basics/binius-v0/m3/definition/
+Official post: https://www.binius.xyz/basics/binius-v0/m3/definition/
 
-official src (in Rust): https://github.com/IrreducibleOSS/binius64.git
+Official src (in Rust): https://github.com/IrreducibleOSS/binius64.git
