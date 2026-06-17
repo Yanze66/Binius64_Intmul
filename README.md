@@ -12,7 +12,7 @@ In cross-compile fold, it's a executable object running on edge device.
 In phase fold, the proof of integer multiplication reduction is further seperated.
 
 
-# Reference 
+# Official document and source code 
 
 Official post: https://www.binius.xyz/basics/binius-v0/m3/definition/
 
