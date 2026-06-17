@@ -53,7 +53,15 @@ Due to space limitations, some evaluations were not shown in the manuscript, and
 | [4]  | Intel Core i7 CPU @3.4 GHz               |     16 |               N/A |             64.00 |
 | [4]  | Intel Core i7 CPU @3.4 GHz               |     32 |               N/A |             48.00 |
 
+
+[1] Ben-Sasson, Eli, et al. "Fast multiplication in binary fields on gpus via register cache. " Proceedings of the 2016 International Conference on Supercomputing. 2016. 
+[2] Gueron, Shay, and Michael E. Kounavis. "Intel® carry-less multiplication instruction and its usage for computing the GCM mode." White Paper 10 (2010). 
+[3] S. Kalcher and V. Lindenstruth, "Accelerating Galois Field Arithmetic for Reed-Solomon Erasure Codes in Storage Applications," 2011 IEEE International Conference on Cluster Computing, Austin, TX, USA, 2011, pp. 290-298, doi: 10.1109/CLUSTER.2011.40. 
+[4] Plank, James S., Kevin M. Greenan, and Ethan L. Miller. "Screaming fast galois field arithmetic using intel simd extensions." (2013). 
+
 ## System-level power consumption for multiplication. 
+
+This is the system-level power captured from AMD-Xilinx system controller. Detailed information can be found in https://docs.amd.com/r/en-US/VCK190/VMK180-Board-Evaluation-and-Management-BEAM-Tool-User-Guide-UG1573/Versal-Power-Tool 
 
 | Rail / Domain          | Volts (V) | Amps (A) |   Watts (W) |
 | ---------------------- | --------: | -------: | ----------: |
