@@ -21,7 +21,16 @@ Official src (in Rust): https://github.com/IrreducibleOSS/binius64.git
 
 # Evaluation of the GF(2^128) Multiplier.
 
-Due to space limitations, some evaluations were not shown in the manuscript, and they are presented here for reference.
+Due to space limitations, some evaluations were not shown in the manuscript, and they are presented here for reference. 
+
+The evaluation is performed using Vitis 2025.1, To reproduce these number, make sure you have installed the corresponding devices. Here are the steps tp reproduce:
+
+        1. Open the Vitis and set a workspace 
+        2. In navigation, add new HLS exponents and load the multiplier :Multiplier/gf_mul.cpp
+        3. Pick the platform you have interest
+        4. C-synthesis for the hardware resources information, frequency, and delay. (set an aggresive timing to maximize the frequency)
+        5. C/RTL cosimulation for throughput
+        
 
 ## Performance Across FPGA Devices
 
@@ -124,3 +133,37 @@ This is the system-level power captured from AMD-Xilinx system controller. Detai
 | **PMC Domain**         |         — |        — |  **0.3509** |
 | **Total**              |         — |        — | **12.7906** |
 
+
+
+
+# Reference in the rebuttal
+
+[1] Gueron, Shay. "A new interpretation for the GHASH authenticator of AES-GCM." International Symposium on Cyber Security, Cryptology, and Machine Learning. Cham: Springer Nature Switzerland, 2023. 
+
+[2] Lin, Ming-Bo, and Jen-Hua Chuang. "The design of a high-throughput hardware architecture for the AES-GCM algorithm." IEEE Transactions on Consumer Electronics 70.1 (2023): 425-432. 
+
+[3] Hankerson, Darrel, and Alfred Menezes. "Elliptic curves." Encyclopedia of cryptography, security and privacy. Cham: Springer Nature Switzerland, 2025. 801-805. 
+
+[4] Putranto, Dedy Septono Catur, et al. "Another concrete quantum cryptanalysis of binary elliptic curves." Cryptology ePrint Archive (2022). 
+
+[5] Aranha, Diego F., Youssef El Housni, and Aurore Guillevic. "A survey of elliptic curves for proof systems." Designs, Codes and Cryptography 91.11 (2023): 3333-3378. 
+
+[6] Thirumoorthi, Madhan, et al. "An optimized m-term karatsuba-like binary polynomial multiplier for finite field arithmetic." IEEE Transactions on Very Large Scale Integration (VLSI) Systems 30.5 (2022): 603-614. 
+
+[7] Prasad, Mani Shankar, and Shivani Verma. "Irreducible Polynomials: Non-Binary Fields." Recent Advances in Polynomials (2022): 75. 
+
+[8] Brakensiek, Joshua, Sivakanth Gopi, and Visu Makam. "Generic reed-solomon codes achieve list-decoding capacity." Proceedings of the 55th Annual ACM Symposium on Theory of Computing. 2023. 
+
+[9] Ben-Sasson, Eli, et al. "Proximity gaps for Reed–Solomon codes." Journal of the ACM 70.5 (2023): 1-57. 
+
+[10] V. Buterin, “Binius: highly efficient proofs over binary fields,” Vitalik Buterin’s website, Apr. 29, 2024. [Online]. Available: https://vitalik.eth.limo/general/2024/04/29/binius.html 
+
+[11] Lavin, Ryan, et al. "A survey on the applications of zero-knowledge proofs." arXiv preprint arXiv:2408.00243 (2024). 
+
+[12] Ben-Sasson, Eli, et al. "Fast multiplication in binary fields on gpus via register cache. " Proceedings of the 2016 International Conference on Supercomputing. 2016. 
+
+[13] Gueron, Shay, and Michael E. Kounavis. "Intel® carry-less multiplication instruction and its usage for computing the GCM mode." White Paper 10 (2010). 
+
+[14] S. Kalcher and V. Lindenstruth, "Accelerating Galois Field Arithmetic for Reed-Solomon Erasure Codes in Storage Applications," 2011 IEEE International Conference on Cluster Computing, Austin, TX, USA, 2011, pp. 290-298, doi: 10.1109/CLUSTER.2011.40. 
+
+[15] Plank, James S., Kevin M. Greenan, and Ethan L. Miller. "Screaming fast galois field arithmetic using intel simd extensions." (2013). 
