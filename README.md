@@ -18,7 +18,7 @@ Official post: https://www.binius.xyz/basics/binius-v0/m3/definition/
 
 Official src (in Rust): https://github.com/IrreducibleOSS/binius64.git
 
-
+<!--
 # Evaluation of the GF(2^128) Multiplier.
 
 Due to space limitations, some evaluations were not shown in the manuscript, and they are presented here for reference. 
@@ -167,3 +167,4 @@ This is the system-level power captured from AMD-Xilinx system controller. Detai
 [14] S. Kalcher and V. Lindenstruth, "Accelerating Galois Field Arithmetic for Reed-Solomon Erasure Codes in Storage Applications," 2011 IEEE International Conference on Cluster Computing, Austin, TX, USA, 2011, pp. 290-298, doi: 10.1109/CLUSTER.2011.40. 
 
 [15] Plank, James S., Kevin M. Greenan, and Ethan L. Miller. "Screaming fast galois field arithmetic using intel simd extensions." (2013). 
+-->
